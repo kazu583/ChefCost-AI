@@ -706,8 +706,76 @@
   </div>
 
   <script>
-    // ====== 0. 使用するGeminiモデル名（ここを変更すれば全体へ反映） ======
-    const GEMINI_MODEL = 'gemini-3.8-flash';
+    // ====== 0. 使用するGeminiモデル（503混雑時は自動で軽量モデルへフォールバック） ======
+    const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function callGeminiWithFallback(apiKey, parts, onStatusUpdate) {
+      let lastError = null;
+
+      for (let mIdx = 0; mIdx < GEMINI_MODELS.length; mIdx++) {
+        const model = GEMINI_MODELS[mIdx];
+        const maxAttempts = 2; // 各モデル最大2回（初回＋混雑時1回リトライ）
+
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (onStatusUpdate) {
+            if (mIdx === 0 && attempt === 1) {
+              onStatusUpdate('AI解析中...');
+            } else if (mIdx === 0 && attempt > 1) {
+              onStatusUpdate('混雑中・再試行中...');
+            } else if (attempt === 1) {
+              onStatusUpdate('軽量モデルへ自動切替中...');
+            } else {
+              onStatusUpdate('軽量モデルで再試行中...');
+            }
+          }
+
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { responseMimeType: "application/json" }
+              })
+            });
+
+            if (res.ok) {
+              const data = await res.json();
+              const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (!text) throw new Error('空の応答が返されました');
+              return { text, usedModel: model };
+            }
+
+            // 503(混雑) / 429(レート制限) / 500番台はリトライ＆フォールバック対象
+            if ([429, 500, 502, 503, 504].includes(res.status)) {
+              lastError = new Error(`HTTP ${res.status} (${model})`);
+              if (attempt < maxAttempts) {
+                await sleep(2000);
+                continue;
+              }
+              break; // 次のモデル（軽量版）へフォールバック
+            } else {
+              // 400/401/403/404などはキー設定やリクエスト自体のエラーのため即終了
+              throw new Error(`HTTP ${res.status} (${model})`);
+            }
+          } catch (err) {
+            lastError = err;
+            if (err.message && /^HTTP (400|401|403|404)/.test(err.message)) {
+              throw err;
+            }
+            if (attempt < maxAttempts) {
+              await sleep(2000);
+            }
+          }
+        }
+      }
+
+      throw lastError || new Error('AIサーバーが混雑しています');
+    }
 
     // ====== 1. 初期サンプルデータ定義 ======
     const DEFAULT_INGREDIENTS = [
@@ -1380,7 +1448,6 @@
 
       const btn = document.getElementById('btn-ai-photo');
       const originalText = btn.innerHTML;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> AI解析中...';
       btn.disabled = true;
 
       try {
@@ -1405,26 +1472,15 @@ ${masterListText}
   "steps": ["手順1", "手順2", "手順3"]
 }`;
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: mimeType, data: base64Data } }
-              ]
-            }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
+        const parts = [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType, data: base64Data } }
+        ];
+
+        const { text: jsonText } = await callGeminiWithFallback(apiKey, parts, (status) => {
+          btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> ${status}`;
         });
 
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-
-        const data = await res.json();
-        const jsonText = data.candidates[0].content.parts[0].text;
         const parsed = JSON.parse(jsonText);
 
         if (parsed.dishName) document.getElementById('recipe-name').value = parsed.dishName;
@@ -1468,7 +1524,7 @@ ${masterListText}
           alert(`写真から${addedUnregCount}件の未登録食材を検出し、食材データベースと使用食材欄に自動反映しました！`);
         }
       } catch (err) {
-        alert(`AI解析中にエラーが発生しました（${err.message || '通信エラー'}）。APIキーや通信状況をご確認ください。`);
+        alert(`AI解析中にエラーが発生しました（${err.message || '通信エラー'}）。しばらく時間を置いてから再度お試しください。`);
       } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -1848,7 +1904,6 @@ ${masterListText}
       if (apiKey) {
         const btn = document.getElementById('btn-parse-supplier');
         const orig = btn.innerHTML;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> AI解析中...';
         btn.disabled = true;
 
         try {
@@ -1866,21 +1921,11 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
             parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
           }
 
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
+          const { text: jsonText } = await callGeminiWithFallback(apiKey, parts, (status) => {
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> ${status}`;
           });
 
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-
-          const data = await res.json();
-          const parsedList = JSON.parse(data.candidates[0].content.parts[0].text);
+          const parsedList = JSON.parse(jsonText);
           const added = registerExtractedItems(parsedList, '写真・取引AI抽出');
           if (added > 0) {
             clearSupplierInput();
