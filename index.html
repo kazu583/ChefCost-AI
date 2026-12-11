@@ -706,6 +706,9 @@
   </div>
 
   <script>
+    // ====== 0. 使用するGeminiモデル名（ここを変更すれば全体へ反映） ======
+    const GEMINI_MODEL = 'gemini-3.8-flash';
+
     // ====== 1. 初期サンプルデータ定義 ======
     const DEFAULT_INGREDIENTS = [
       { id: 'ing-1', name: 'ディチェコ スパゲッティ 1.6mm', category: '乾物・麺・粉', supplier: 'フーズネット卸', packageGrams: 5000, unit: 'g', packagePrice: 3100, yieldRate: 100 },
@@ -1402,7 +1405,7 @@ ${masterListText}
   "steps": ["手順1", "手順2", "手順3"]
 }`;
 
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1415,6 +1418,10 @@ ${masterListText}
             generationConfig: { responseMimeType: "application/json" }
           })
         });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
 
         const data = await res.json();
         const jsonText = data.candidates[0].content.parts[0].text;
@@ -1461,7 +1468,7 @@ ${masterListText}
           alert(`写真から${addedUnregCount}件の未登録食材を検出し、食材データベースと使用食材欄に自動反映しました！`);
         }
       } catch (err) {
-        alert('AI解析中にエラーが発生しました。APIキーや通信状況をご確認ください。');
+        alert(`AI解析中にエラーが発生しました（${err.message || '通信エラー'}）。APIキーや通信状況をご確認ください。`);
       } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -1859,7 +1866,7 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
             parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
           }
 
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1867,6 +1874,11 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
               generationConfig: { responseMimeType: "application/json" }
             })
           });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
           const data = await res.json();
           const parsedList = JSON.parse(data.candidates[0].content.parts[0].text);
           const added = registerExtractedItems(parsedList, '写真・取引AI抽出');
@@ -2083,393 +2095,4 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
       const badge = document.getElementById('modal-recipe-badge');
       badge.textContent = isPrep ? '仕込みレシピ' : 'グランドメニュー';
       badge.className = isPrep
-        ? 'text-xs font-bold px-2.5 py-0.5 rounded bg-indigo-500 text-white'
-        : 'text-xs font-bold px-2.5 py-0.5 rounded bg-amber-500 text-slate-900';
-      document.getElementById('modal-provisional-badge').classList.toggle('hidden', !isProvisional);
-
-      let rowsHtml = '';
-      rec.items.forEach(item => {
-        const ing = ingredientsMaster.find(m => m.id === item.ingId);
-        if (!ing) return;
-        const unit = getUnitLabel(ing);
-        const isUndef = isIngredientCostUndefined(ing);
-        const yieldVal = item.customYield !== undefined ? item.customYield : ing.yieldRate;
-        const effCost = getEffectiveUnitCost(ing, yieldVal);
-        const rowCost = Math.round(effCost * item.usedGrams);
-
-        rowsHtml += `
-          <tr class="border-b border-slate-200 text-xs">
-            <td class="py-2 px-2 font-bold text-slate-800">${ing.name} ${isUndef ? '<span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded ml-1">単価未定</span>' : ''}</td>
-            <td class="py-2 px-2 text-slate-500">${ing.category}</td>
-            <td class="py-2 px-2 text-center">${yieldVal}%</td>
-            <td class="py-2 px-2 text-right font-mono ${isUndef ? 'text-rose-600 font-bold' : ''}">¥${effCost.toFixed(2)}/${unit}</td>
-            <td class="py-2 px-2 text-right font-bold font-mono">${item.usedGrams}${unit}</td>
-            <td class="py-2 px-2 text-right font-bold font-mono ${isUndef ? 'text-rose-600' : 'text-slate-900'}">¥${rowCost.toLocaleString()}</td>
-          </tr>
-        `;
-      });
-
-      const stepsHtml = rec.steps.map((step, i) => `
-        <li class="flex items-start space-x-3 py-1.5 border-b border-slate-100 last:border-none">
-          <span class="bg-slate-900 text-amber-400 font-bold text-xs w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
-          <span class="text-sm text-slate-700 leading-relaxed">${step}</span>
-        </li>
-      `).join('');
-
-      document.getElementById('modal-recipe-body').innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div>
-            <img src="${rec.photoUrl}" alt="${rec.name}" class="w-full h-48 object-cover rounded-xl shadow-sm border border-slate-200">
-            <div class="mt-4 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2 text-xs">
-              <div class="flex justify-between"><span class="text-slate-500">仕上がり量:</span><span class="font-bold">${rec.finishedWeight}${fUnit}</span></div>
-              <div class="flex justify-between"><span class="text-slate-500">${isProvisional ? '仮レシピ総原価:' : 'レシピ総原価:'}</span><span class="font-bold text-base ${isProvisional ? 'text-rose-700' : 'text-slate-900'}">¥${rec.totalCost.toLocaleString()}</span></div>
-              <div class="flex justify-between"><span class="text-slate-500">1${fUnit}あたり原価:</span><span class="font-bold">¥${rec.costPerGram.toFixed(2)}/${fUnit}</span></div>
-              ${!isPrep ? `
-                <div class="flex justify-between pt-2 border-t border-slate-200"><span class="text-slate-500">税抜販売価格:</span><span class="font-bold">¥${rec.sellingPrice.toLocaleString()}</span></div>
-                <div class="flex justify-between"><span class="text-slate-500">${isProvisional ? '原価率 (仮計算):' : '原価率:'}</span><span class="font-bold ${isProvisional ? 'text-rose-700' : 'text-amber-600'} text-sm">${costRate}</span></div>
-                <div class="flex justify-between"><span class="text-slate-500">粗利額:</span><span class="font-bold text-emerald-700">${grossProfit}</span></div>
-              ` : ''}
-            </div>
-          </div>
-
-          <div class="md:col-span-2 space-y-5">
-            <div>
-              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">使用食材・配合・歩留まり原価表</h4>
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-[11px] text-slate-600">
-                  <tr>
-                    <th class="py-2 px-2">食材名</th>
-                    <th class="py-2 px-2">分類</th>
-                    <th class="py-2 px-2 text-center">歩留まり</th>
-                    <th class="py-2 px-2 text-right">実質単価</th>
-                    <th class="py-2 px-2 text-right">使用量</th>
-                    <th class="py-2 px-2 text-right">原価</th>
-                  </tr>
-                </thead>
-                <tbody>${rowsHtml}</tbody>
-              </table>
-            </div>
-
-            <div class="bg-amber-50/50 border border-amber-200 rounded-xl p-4">
-              <h4 class="text-sm font-bold text-slate-800 mb-2 flex items-center">
-                <i class="fa-solid fa-list-ol text-amber-600 mr-2"></i>調理手順・盛り付けポイント
-              </h4>
-              <ol class="space-y-1">${stepsHtml}</ol>
-            </div>
-          </div>
-        </div>
-      `;
-
-      document.getElementById('recipe-detail-modal').classList.remove('hidden');
-    }
-
-    function closeRecipeModal() {
-      document.getElementById('recipe-detail-modal').classList.add('hidden');
-    }
-
-    function deleteSavedRecipe() {
-      savedRecipes = savedRecipes.filter(r => r.id !== activeModalRecipeId);
-      saveToStorage();
-      closeRecipeModal();
-      renderSavedRecipes();
-    }
-
-    function loadSavedIntoEditor() {
-      const rec = savedRecipes.find(r => r.id === activeModalRecipeId);
-      if (!rec) return;
-      closeRecipeModal();
-
-      document.querySelector(`input[name="recipeType"][value="${rec.type}"]`).checked = true;
-      changeRecipeType(rec.type);
-      document.getElementById('recipe-name').value = rec.name;
-      document.getElementById('finished-weight').value = rec.finishedWeight;
-      document.getElementById('finished-unit').value = rec.finishedUnit || 'g';
-      if (rec.sellingPrice > 0) document.getElementById('selling-price').value = rec.sellingPrice;
-
-      currentRecipe.photoUrl = rec.photoUrl;
-      currentRecipe.items = JSON.parse(JSON.stringify(rec.items));
-      currentRecipe.steps = [...rec.steps];
-
-      document.getElementById('photo-preview').src = rec.photoUrl;
-      document.getElementById('photo-placeholder').classList.add('hidden');
-      document.getElementById('photo-preview-wrap').classList.remove('hidden');
-
-      renderRecipeTable();
-      renderStepsEditor();
-      switchTab('recipe');
-    }
-
-    // ====== 9. 設定モーダル（PIN暗号化APIキー管理 ＆ JSONバックアップ） ======
-    function openSettingsModal() {
-      document.getElementById('gemini-api-key-input').value = '';
-      document.getElementById('setup-pin-input').value = '';
-      document.getElementById('unlock-pin-input').value = '';
-      updateApiKeyBadge();
-      document.getElementById('settings-modal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
-
-    function updateApiKeyBadge() {
-      const isEncryptedStored = hasEncryptedApiKey();
-      const isUnlocked = Boolean(getActiveApiKey());
-
-      const badge = document.getElementById('api-key-status');
-      const headerBadge = document.getElementById('header-lock-badge');
-      const lockedPanel = document.getElementById('api-locked-panel');
-      const unlockedPanel = document.getElementById('api-unlocked-panel');
-      const setupPanel = document.getElementById('api-setup-panel');
-
-      if (isUnlocked) {
-        if (badge) {
-          badge.textContent = 'ロック解除中（AI有効）';
-          badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800';
-        }
-        if (headerBadge) {
-          headerBadge.innerHTML = '<i class="fa-solid fa-lock-open text-emerald-400 mr-1"></i>AI解除中';
-          headerBadge.className = 'cursor-pointer text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded font-normal hover:bg-emerald-500/30 transition';
-        }
-        if (lockedPanel) lockedPanel.classList.add('hidden');
-        if (unlockedPanel) unlockedPanel.classList.remove('hidden');
-        if (setupPanel) setupPanel.classList.add('hidden');
-      } else if (isEncryptedStored) {
-        if (badge) {
-          badge.textContent = 'PINロック中（暗号化保護）';
-          badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800';
-        }
-        if (headerBadge) {
-          headerBadge.innerHTML = '<i class="fa-solid fa-lock text-amber-400 mr-1"></i>AIロック中';
-          headerBadge.className = 'cursor-pointer text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-normal hover:bg-amber-500/30 transition';
-        }
-        if (lockedPanel) lockedPanel.classList.remove('hidden');
-        if (unlockedPanel) unlockedPanel.classList.add('hidden');
-        if (setupPanel) setupPanel.classList.add('hidden');
-      } else {
-        if (badge) {
-          badge.textContent = '未設定（デモモード）';
-          badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-slate-200 text-slate-600';
-        }
-        if (headerBadge) {
-          headerBadge.innerHTML = '<i class="fa-solid fa-key mr-1"></i>AI未設定';
-          headerBadge.className = 'cursor-pointer text-[11px] bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded font-normal hover:border-amber-400 transition';
-        }
-        if (lockedPanel) lockedPanel.classList.add('hidden');
-        if (unlockedPanel) unlockedPanel.classList.add('hidden');
-        if (setupPanel) setupPanel.classList.remove('hidden');
-      }
-    }
-
-    async function saveApiKeyWithPin() {
-      const apiKeyVal = document.getElementById('gemini-api-key-input').value.trim();
-      const pinVal = document.getElementById('setup-pin-input').value.trim();
-
-      if (!apiKeyVal) {
-        alert('Gemini APIキーを入力してください。');
-        return;
-      }
-      if (pinVal.length < 4) {
-        alert('セキュリティ保護のため、暗証番号（PIN）は4桁以上で設定してください。');
-        return;
-      }
-
-      try {
-        const encryptedPayload = await encryptApiKeyWithPin(apiKeyVal, pinVal);
-        localStorage.setItem(STORAGE_KEY_ENC_API, encryptedPayload);
-        sessionStorage.setItem(SESSION_KEY_UNLOCKED_API, apiKeyVal);
-
-        document.getElementById('gemini-api-key-input').value = '';
-        document.getElementById('setup-pin-input').value = '';
-        updateApiKeyBadge();
-        alert('APIキーを暗証番号（PIN）でAES暗号化して保存しました！');
-      } catch (e) {
-        alert('暗号化保存に失敗しました。HTTPS環境（GitHub Pages等）でお試しください。');
-      }
-    }
-
-    async function unlockApiKeyWithPin() {
-      const pinVal = document.getElementById('unlock-pin-input').value.trim();
-      const encStr = localStorage.getItem(STORAGE_KEY_ENC_API);
-      if (!encStr) return;
-      if (!pinVal) {
-        alert('暗証番号（PIN）を入力してください。');
-        return;
-      }
-
-      try {
-        const decryptedKey = await decryptApiKeyWithPin(encStr, pinVal);
-        sessionStorage.setItem(SESSION_KEY_UNLOCKED_API, decryptedKey);
-        document.getElementById('unlock-pin-input').value = '';
-        updateApiKeyBadge();
-        alert('PIN認証に成功し、APIキーのロックを解除しました！');
-      } catch (e) {
-        alert('暗証番号（PIN）が正しくありません。');
-      }
-    }
-
-    function lockApiKeyNow() {
-      sessionStorage.removeItem(SESSION_KEY_UNLOCKED_API);
-      updateApiKeyBadge();
-      alert('APIキーをロックしました。再度AI機能を使う際はPINの入力が必要です。');
-    }
-
-    function clearApiKey() {
-      localStorage.removeItem(STORAGE_KEY_ENC_API);
-      sessionStorage.removeItem(SESSION_KEY_UNLOCKED_API);
-      document.getElementById('gemini-api-key-input').value = '';
-      document.getElementById('setup-pin-input').value = '';
-      document.getElementById('unlock-pin-input').value = '';
-      updateApiKeyBadge();
-      alert('暗号化保存されていたAPIキーを完全に消去しました。');
-    }
-
-    function exportBackupJson() {
-      const backupObj = {
-        exportedAt: new Date().toISOString(),
-        ingredientsMaster,
-        savedRecipes
-      };
-      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `chefcost_backup_${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importBackupJson(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const data = JSON.parse(e.target.result);
-          if (Array.isArray(data.ingredientsMaster) && Array.isArray(data.savedRecipes)) {
-            ingredientsMaster = data.ingredientsMaster;
-            savedRecipes = data.savedRecipes;
-            saveToStorage();
-            renderMasterDatabase();
-            renderIngredientSelect();
-            renderRecipeTable();
-            renderSavedRecipes();
-            alert('バックアップデータを正常に復元しました！');
-            closeSettingsModal();
-          } else {
-            alert('ファイルの形式が正しくありません。');
-          }
-        } catch (err) {
-          alert('JSONファイルの読み込みに失敗しました。');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetToDefaultData() {
-      ingredientsMaster = JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS));
-      savedRecipes = JSON.parse(JSON.stringify(DEFAULT_SAVED_RECIPES));
-      saveToStorage();
-      renderMasterDatabase();
-      renderIngredientSelect();
-      renderRecipeTable();
-      renderSavedRecipes();
-      alert('初期サンプルデータにリセットしました。');
-      closeSettingsModal();
-    }
-
-    // ====== 10. A4・1ページ印刷 ======
-    function triggerDirectPrint(recId) {
-      activeModalRecipeId = recId;
-      printSelectedRecipe();
-    }
-
-    function printSelectedRecipe() {
-      const rec = savedRecipes.find(r => r.id === activeModalRecipeId);
-      if (!rec) return;
-
-      const isPrep = rec.type === 'prep';
-      const fUnit = rec.finishedUnit || 'g';
-      const isProvisional = hasUndefinedCostInRecipe(rec);
-      const costRate = (!isPrep && rec.sellingPrice > 0) ? ((rec.totalCost / rec.sellingPrice) * 100).toFixed(1) + '%' : '-';
-
-      let rowsHtml = '';
-      rec.items.forEach(item => {
-        const ing = ingredientsMaster.find(m => m.id === item.ingId);
-        if (!ing) return;
-        const unit = getUnitLabel(ing);
-        const isUndef = isIngredientCostUndefined(ing);
-        const yieldVal = item.customYield !== undefined ? item.customYield : ing.yieldRate;
-        const effCost = getEffectiveUnitCost(ing, yieldVal);
-        const rowCost = Math.round(effCost * item.usedGrams);
-
-        rowsHtml += `
-          <tr class="border-b border-slate-300 text-xs">
-            <td class="py-1.5 px-2 font-bold">${ing.name}${isUndef ? ' [単価未定]' : ''}</td>
-            <td class="py-1.5 px-2">${ing.category}</td>
-            <td class="py-1.5 px-2 text-center">${yieldVal}%</td>
-            <td class="py-1.5 px-2 text-right">¥${effCost.toFixed(2)}/${unit}</td>
-            <td class="py-1.5 px-2 text-right font-bold">${item.usedGrams}${unit}</td>
-            <td class="py-1.5 px-2 text-right font-bold">¥${rowCost.toLocaleString()}</td>
-          </tr>
-        `;
-      });
-
-      const stepsHtml = rec.steps.map((step, i) => `
-        <li class="flex items-start space-x-2 py-1 text-xs">
-          <span class="font-bold border border-slate-800 w-5 h-5 rounded-full flex items-center justify-center shrink-0">${i + 1}</span>
-          <span>${step}</span>
-        </li>
-      `).join('');
-
-      const printSheet = document.getElementById('print-sheet');
-      printSheet.innerHTML = `
-        <div class="border-2 border-slate-800 p-5 space-y-4">
-          <div class="flex justify-between items-end border-b-2 border-slate-800 pb-3">
-            <div>
-              <span class="text-xs font-bold border border-slate-800 px-2 py-0.5">${isPrep ? '仕込みレシピ票' : 'グランドメニュー標準レシピ票'}${isProvisional ? ' ※単価未定あり（仮計算）' : ''}</span>
-              <h1 class="text-2xl font-bold mt-1">${rec.name}</h1>
-            </div>
-            <div class="text-right text-xs">
-              <p>仕上がり規定量: <strong>${rec.finishedWeight}${fUnit}</strong></p>
-              <p>${isProvisional ? '仮総原価' : '総原価'}: <strong>¥${rec.totalCost.toLocaleString()}</strong> (¥${rec.costPerGram.toFixed(2)}/${fUnit})</p>
-              ${!isPrep ? `<p>税抜売価: <strong>¥${rec.sellingPrice.toLocaleString()}</strong> / ${isProvisional ? '仮原価率' : '原価率'}: <strong>${costRate}</strong></p>` : ''}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-4 items-start">
-            <div class="col-span-1">
-              <img src="${rec.photoUrl}" class="w-full h-40 object-cover border border-slate-400 rounded">
-            </div>
-            <div class="col-span-2">
-              <h3 class="text-xs font-bold bg-slate-200 px-2 py-1 mb-1">■ 配合・使用食材一覧</h3>
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-800 text-[11px]">
-                    <th class="py-1 px-2">食材名</th>
-                    <th class="py-1 px-2">分類</th>
-                    <th class="py-1 px-2 text-center">歩留</th>
-                    <th class="py-1 px-2 text-right">実質単価</th>
-                    <th class="py-1 px-2 text-right">使用量</th>
-                    <th class="py-1 px-2 text-right">原価</th>
-                  </tr>
-                </thead>
-                <tbody>${rowsHtml}</tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="pt-2">
-            <h3 class="text-xs font-bold bg-slate-200 px-2 py-1 mb-2">■ 調理手順・盛り付けポイント（番号順）</h3>
-            <ol class="space-y-1">${stepsHtml}</ol>
-          </div>
-        </div>
-      `;
-
-      window.print();
-    }
-
-    initApp();
-  </script>
-</body>
-</html>
+        ? 'text-xs
