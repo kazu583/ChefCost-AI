@@ -58,7 +58,7 @@
         <span>飲食店向け経営ツールシリーズ</span>
       </div>
       <nav id="series-top-nav" class="flex flex-wrap items-center gap-1.5" aria-label="シリーズツール切り替え">
-        <!-- JSで描画（SERIES_URLSから自動生成） -->
+        <!-- JSで描画（SERIES_TOOLSから自動生成） -->
       </nav>
     </div>
   </div>
@@ -575,7 +575,7 @@
         <span class="text-[11px] text-slate-400">同ブラウザ内でデータ自動連携（localStorage共有）対応</span>
       </div>
       <div id="series-footer-nav" class="flex flex-wrap items-center justify-center gap-2">
-        <!-- JSで描画（SERIES_URLSから自動生成） -->
+        <!-- JSで描画（SERIES_TOOLSから自動生成） -->
       </div>
     </div>
   </footer>
@@ -733,12 +733,12 @@
   </div>
 
   <script>
-    // ====== 0-A. シリーズ共通ナビ URL設定（各ツールの公開URLに書き換えてください） ======
+    // ====== 0-A. シリーズ共通ナビ URL設定 ======
     const SERIES_TOOLS = [
-      { id: 'chefcost',    name: 'ChefCost AI', label: '原価・レシピ',   icon: 'fa-utensils',         url: 'https://kazu583.github.io/ChefCost-AI/', current: true },
-      { id: 'menucraft',   name: 'MenuCraft AI', label: 'メニュー表',    icon: 'fa-book-open-reader', url: '[MenuCraft AIのURL]',                    current: false },
-      { id: 'shiftcraft',  name: 'ShiftCraft',  label: 'シフト・人件費', icon: 'fa-calendar-days',    url: '[ShiftCraftのURL]',                      current: false },
-      { id: 'profitcraft', name: 'ProfitCraft', label: '予算・売上管理', icon: 'fa-chart-line',       url: '[ProfitCraftのURL]',                     current: false }
+      { id: 'chefcost',    name: 'ChefCost AI', label: '原価・レシピ',   icon: 'fa-utensils',         url: 'https://kazu583.github.io/ChefCost-AI/',      current: true },
+      { id: 'menucraft',   name: 'MenuCraft AI', label: 'メニュー表',    icon: 'fa-book-open-reader', url: 'https://kazu583.github.io/MenuCraft-AI-PRO/', current: false },
+      { id: 'shiftcraft',  name: 'ShiftCraft',  label: 'シフト・人件費', icon: 'fa-calendar-days',    url: 'https://kazu583.github.io/ShiftCraft/',       current: false },
+      { id: 'profitcraft', name: 'ProfitCraft', label: '予算・売上管理', icon: 'fa-chart-line',       url: 'https://kazu583.github.io/ProfitCraft/',      current: false }
     ];
 
     function renderSeriesNavigation() {
