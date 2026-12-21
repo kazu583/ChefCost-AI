@@ -34,7 +34,7 @@
     }
   </style>
 </head>
-<body class="text-slate-800">
+<body class="text-slate-800 min-h-screen flex flex-col">
 
   <!-- 単位の候補リスト（選択も自由入力も可能） -->
   <datalist id="unit-options">
@@ -49,6 +49,19 @@
     <option value="袋">袋</option>
     <option value="缶">缶</option>
   </datalist>
+
+  <!-- ==================== シリーズ共通ツール切り替えナビ（印刷非表示） ==================== -->
+  <div class="bg-slate-950 text-slate-300 border-b border-slate-800 no-print text-xs">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-[11px] font-bold text-slate-400">
+        <i class="fa-solid fa-layer-group text-amber-400"></i>
+        <span>飲食店向け経営ツールシリーズ</span>
+      </div>
+      <nav id="series-top-nav" class="flex flex-wrap items-center gap-1.5" aria-label="シリーズツール切り替え">
+        <!-- JSで描画（SERIES_URLSから自動生成） -->
+      </nav>
+    </div>
+  </div>
 
   <!-- Header -->
   <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
@@ -93,7 +106,7 @@
     </div>
   </header>
 
-  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 no-print">
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 no-print flex-1">
 
     <!-- ==================== TAB 1: レシピ作成・原価計算 ==================== -->
     <section id="view-recipe" class="space-y-6">
@@ -553,6 +566,20 @@
 
   </main>
 
+  <!-- ==================== シリーズ共通フッター（印刷非表示） ==================== -->
+  <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 no-print mt-auto">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-white">飲食店向け経営ツールシリーズ</span>
+        <span class="text-slate-600">|</span>
+        <span class="text-[11px] text-slate-400">同ブラウザ内でデータ自動連携（localStorage共有）対応</span>
+      </div>
+      <div id="series-footer-nav" class="flex flex-wrap items-center justify-center gap-2">
+        <!-- JSで描画（SERIES_URLSから自動生成） -->
+      </div>
+    </div>
+  </footer>
+
   <!-- ==================== 保存済みレシピ詳細＆印刷プレビューモーダル ==================== -->
   <div id="recipe-detail-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
@@ -706,7 +733,45 @@
   </div>
 
   <script>
-    // ====== 0. 使用するGeminiモデル（503混雑時は自動で軽量モデルへフォールバック） ======
+    // ====== 0-A. シリーズ共通ナビ URL設定（各ツールの公開URLに書き換えてください） ======
+    const SERIES_TOOLS = [
+      { id: 'chefcost',    name: 'ChefCost AI', label: '原価・レシピ',   icon: 'fa-utensils',         url: 'https://kazu583.github.io/ChefCost-AI/', current: true },
+      { id: 'menucraft',   name: 'MenuCraft AI', label: 'メニュー表',    icon: 'fa-book-open-reader', url: '[MenuCraft AIのURL]',                    current: false },
+      { id: 'shiftcraft',  name: 'ShiftCraft',  label: 'シフト・人件費', icon: 'fa-calendar-days',    url: '[ShiftCraftのURL]',                      current: false },
+      { id: 'profitcraft', name: 'ProfitCraft', label: '予算・売上管理', icon: 'fa-chart-line',       url: '[ProfitCraftのURL]',                     current: false }
+    ];
+
+    function renderSeriesNavigation() {
+      const topNav = document.getElementById('series-top-nav');
+      const footerNav = document.getElementById('series-footer-nav');
+
+      const buildLinkHtml = (tool, isFooter) => {
+        const isPlaceholder = !tool.url || tool.url.startsWith('[');
+        if (tool.current) {
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-bold ${isFooter ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-amber-500 text-slate-950'}">
+              <i class="fa-solid ${tool.icon} text-[10px]"></i>
+              <span>${tool.name}</span>
+              <span class="hidden md:inline text-[10px] opacity-80">(${tool.label})</span>
+            </span>
+          `;
+        }
+        const hrefAttr = isPlaceholder ? 'javascript:void(0)' : tool.url;
+        const clickAttr = isPlaceholder ? `onclick="alert('${tool.name} のURLが未設定です。index.html 内の SERIES_TOOLS に公開URLを設定してください。')"` : '';
+        return `
+          <a href="${hrefAttr}" ${clickAttr} class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent hover:border-slate-700 transition">
+            <i class="fa-solid ${tool.icon} text-[10px] text-slate-400"></i>
+            <span>${tool.name}</span>
+            <span class="hidden md:inline text-[10px] text-slate-400">(${tool.label})</span>
+          </a>
+        `;
+      };
+
+      if (topNav) topNav.innerHTML = SERIES_TOOLS.map(t => buildLinkHtml(t, false)).join('');
+      if (footerNav) footerNav.innerHTML = SERIES_TOOLS.map(t => buildLinkHtml(t, true)).join('');
+    }
+
+    // ====== 0-B. 使用するGeminiモデル（503混雑時は自動で軽量モデルへフォールバック） ======
     const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
     function sleep(ms) {
@@ -866,6 +931,7 @@
 
     const STORAGE_KEY_ING = 'chefcost_ingredients_v1';
     const STORAGE_KEY_REC = 'chefcost_recipes_v1';
+    const STORAGE_KEY_SUMMARY = 'chefcost_summary_v1';
     const STORAGE_KEY_ENC_API = 'chefcost_encrypted_api_v1';
     const SESSION_KEY_UNLOCKED_API = 'chefcost_session_unlocked_api';
 
@@ -968,13 +1034,44 @@
       return Boolean(localStorage.getItem(STORAGE_KEY_ENC_API));
     }
 
-    // ====== 3. LocalStorage自動保存＆読み込み処理 ======
+    // ====== 3. LocalStorage自動保存＆他ツール連携サマリー同期 ======
+    function buildSummarySnapshot() {
+      savedRecipes.forEach(recalcRecipeDynamicCost);
+      const menuRecipes = savedRecipes.filter(r => r.type === 'menu' && r.sellingPrice > 0);
+      const prepRecipes = savedRecipes.filter(r => r.type === 'prep');
+      const provisionalCount = savedRecipes.filter(r => hasUndefinedCostInRecipe(r)).length;
+
+      let sumCost = 0;
+      let sumPrice = 0;
+      let sumRate = 0;
+      menuRecipes.forEach(r => {
+        sumCost += r.totalCost;
+        sumPrice += r.sellingPrice;
+        sumRate += (r.totalCost / r.sellingPrice) * 100;
+      });
+
+      return {
+        updatedAt: new Date().toISOString(),
+        menuCount: menuRecipes.length,
+        prepCount: prepRecipes.length,
+        provisionalCount: provisionalCount,
+        sumCost: sumCost,
+        sumPrice: sumPrice,
+        weightedCostRate: sumPrice > 0 ? Number(((sumCost / sumPrice) * 100).toFixed(2)) : 0,
+        simpleAvgCostRate: menuRecipes.length > 0 ? Number((sumRate / menuRecipes.length).toFixed(2)) : 0
+      };
+    }
+
     function loadFromStorage() {
       try {
         const rawIng = localStorage.getItem(STORAGE_KEY_ING);
         const rawRec = localStorage.getItem(STORAGE_KEY_REC);
         ingredientsMaster = rawIng ? JSON.parse(rawIng) : JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS));
         savedRecipes = rawRec ? JSON.parse(rawRec) : JSON.parse(JSON.stringify(DEFAULT_SAVED_RECIPES));
+        // 他ツール（MenuCraft AI / ProfitCraft）が初回から引用できるよう未保存時は初期データを同期
+        if (!rawIng || !rawRec || !localStorage.getItem(STORAGE_KEY_SUMMARY)) {
+          saveToStorage();
+        }
       } catch (e) {
         ingredientsMaster = JSON.parse(JSON.stringify(DEFAULT_INGREDIENTS));
         savedRecipes = JSON.parse(JSON.stringify(DEFAULT_SAVED_RECIPES));
@@ -984,8 +1081,10 @@
 
     function saveToStorage() {
       try {
+        const summary = buildSummarySnapshot();
         localStorage.setItem(STORAGE_KEY_ING, JSON.stringify(ingredientsMaster));
         localStorage.setItem(STORAGE_KEY_REC, JSON.stringify(savedRecipes));
+        localStorage.setItem(STORAGE_KEY_SUMMARY, JSON.stringify(summary));
       } catch (e) {
         console.warn('LocalStorage保存エラー:', e);
       }
@@ -1025,6 +1124,7 @@
 
     // ====== 5. 初期化＆タブ切り替え ======
     function initApp() {
+      renderSeriesNavigation();
       loadFromStorage();
       renderMasterDatabase();
       renderIngredientSelect();
@@ -2045,33 +2145,16 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
     }
 
     function renderSavedRecipes() {
-      savedRecipes.forEach(recalcRecipeDynamicCost);
+      const summary = buildSummarySnapshot();
       document.getElementById('saved-count').textContent = savedRecipes.length;
 
-      const menuRecipes = savedRecipes.filter(r => r.type === 'menu' && r.sellingPrice > 0);
-      const prepRecipes = savedRecipes.filter(r => r.type === 'prep');
-      const provisionalRecipesCount = savedRecipes.filter(r => hasUndefinedCostInRecipe(r)).length;
-
-      let sumCost = 0;
-      let sumPrice = 0;
-      let sumRate = 0;
-
-      menuRecipes.forEach(r => {
-        sumCost += r.totalCost;
-        sumPrice += r.sellingPrice;
-        sumRate += (r.totalCost / r.sellingPrice) * 100;
-      });
-
-      const weightedTotalRate = sumPrice > 0 ? (sumCost / sumPrice) * 100 : 0;
-      const simpleAvgRate = menuRecipes.length > 0 ? (sumRate / menuRecipes.length) : 0;
-
-      document.getElementById('book-total-cost-rate').textContent = weightedTotalRate.toFixed(1);
-      document.getElementById('book-avg-cost-rate').textContent = simpleAvgRate.toFixed(1) + '%';
-      document.getElementById('book-menu-count').textContent = menuRecipes.length;
-      document.getElementById('book-prep-count').textContent = prepRecipes.length;
-      document.getElementById('book-sum-cost').textContent = sumCost.toLocaleString();
-      document.getElementById('book-sum-price').textContent = sumPrice.toLocaleString();
-      document.getElementById('book-provisional-count').textContent = provisionalRecipesCount;
+      document.getElementById('book-total-cost-rate').textContent = summary.weightedCostRate.toFixed(1);
+      document.getElementById('book-avg-cost-rate').textContent = summary.simpleAvgCostRate.toFixed(1) + '%';
+      document.getElementById('book-menu-count').textContent = summary.menuCount;
+      document.getElementById('book-prep-count').textContent = summary.prepCount;
+      document.getElementById('book-sum-cost').textContent = summary.sumCost.toLocaleString();
+      document.getElementById('book-sum-price').textContent = summary.sumPrice.toLocaleString();
+      document.getElementById('book-provisional-count').textContent = summary.provisionalCount;
 
       const grid = document.getElementById('saved-recipes-grid');
       grid.innerHTML = '';
@@ -2385,7 +2468,8 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
       const backupObj = {
         exportedAt: new Date().toISOString(),
         ingredientsMaster,
-        savedRecipes
+        savedRecipes,
+        summary: buildSummarySnapshot()
       };
       const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
