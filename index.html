@@ -572,7 +572,7 @@
       <div class="flex items-center gap-2">
         <span class="font-bold text-white">飲食店向け経営ツールシリーズ</span>
         <span class="text-slate-600">|</span>
-        <span class="text-[11px] text-slate-400">同ブラウザ内でデータ自動連携（localStorage共有）対応</span>
+        <span class="text-[11px] text-slate-400">同ブラウザ内でデータ＆共通APIキー自動連携対応</span>
       </div>
       <div id="series-footer-nav" class="flex flex-wrap items-center justify-center gap-2">
         <!-- JSで描画（SERIES_TOOLSから自動生成） -->
@@ -620,7 +620,7 @@
       <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
         <div class="flex items-center space-x-2">
           <i class="fa-solid fa-shield-halved text-amber-400"></i>
-          <h3 class="text-base font-bold">データ管理・バックアップ・PIN暗号化API設定</h3>
+          <h3 class="text-base font-bold">データ管理・バックアップ・シリーズ共通PIN暗号化API設定</h3>
         </div>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-xl px-2">
           <i class="fa-solid fa-xmark"></i>
@@ -633,12 +633,12 @@
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-bold text-slate-800 flex items-center">
-              <i class="fa-solid fa-lock text-amber-500 mr-2"></i>1. Gemini APIキー設定（PIN暗証番号によるAES暗号化保存）
+              <i class="fa-solid fa-lock text-amber-500 mr-2"></i>1. Gemini APIキー設定（シリーズ共通PIN暗号化保存）
             </h4>
             <span id="api-key-status" class="text-xs font-bold px-2.5 py-0.5 rounded bg-slate-200 text-slate-600">未設定（デモモード）</span>
           </div>
           <p class="text-xs text-slate-500 leading-relaxed">
-            APIキーをそのまま保存せず、あなたが決めた<strong>暗証番号（PIN）</strong>を使ってAES暗号化してブラウザ内に保存します。ブラウザを閉じると自動でロックされ、他人にブラウザを覗かれてもキーを読み取られる心配がありません。
+            CraftPortalおよびシリーズ全ツール共通の保存領域に、<strong>暗証番号（PIN）でAES暗号化</strong>して保存します。ポータル側でロック解除済みであれば再入力なしでそのままAI機能が使えます。
           </p>
 
           <!-- APIキー未設定時に使える機能・使えない機能の要約注意書き -->
@@ -654,7 +654,7 @@
           <div id="api-locked-panel" class="hidden bg-amber-50 border border-amber-300 rounded-lg p-3.5 space-y-2.5">
             <div class="flex items-center text-xs font-bold text-amber-900">
               <i class="fa-solid fa-shield-cat text-amber-600 mr-1.5 text-sm"></i>
-              暗号化されたAPIキーが保護されています。AI機能を使うにはPINを入力してロック解除してください。
+              暗号化されたシリーズ共通APIキーが保護されています。AI機能を使うにはPINを入力してロック解除してください。
             </div>
             <div class="flex flex-wrap gap-2">
               <input type="password" id="unlock-pin-input" inputmode="numeric" placeholder="暗証番号 (PIN) を入力" onkeydown="if(event.key==='Enter') unlockApiKeyWithPin()" class="flex-1 min-w-[160px] text-xs border border-amber-300 rounded-lg px-3 py-2 bg-white font-mono focus:outline-none focus:border-amber-500">
@@ -672,7 +672,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-bold text-emerald-900 flex items-center">
                 <i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>
-                ロック解除中（現在のセッションでAI解析が利用可能です）
+                ロック解除中（シリーズ共通セッションでAI解析が利用可能です）
               </span>
               <div class="flex gap-2">
                 <button onclick="lockApiKeyNow()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-lg transition">
@@ -693,9 +693,9 @@
               <input type="password" id="setup-pin-input" inputmode="numeric" placeholder="暗証番号PIN (4桁以上)" class="sm:col-span-5 text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white font-mono focus:outline-none focus:border-amber-500">
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-[11px] text-slate-400">※PINを忘れた場合は「キー削除」から再登録できます</span>
+              <span class="text-[11px] text-slate-400">※ここで保存するとCraftPortal等でも共通利用できます</span>
               <button onclick="saveApiKeyWithPin()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition whitespace-nowrap">
-                <i class="fa-solid fa-lock mr-1 text-amber-400"></i> PINで暗号化して保存
+                <i class="fa-solid fa-lock mr-1 text-amber-400"></i> 共通キーとして暗号化保存
               </button>
             </div>
           </div>
@@ -735,10 +735,11 @@
   <script>
     // ====== 0-A. シリーズ共通ナビ URL設定 ======
     const SERIES_TOOLS = [
-      { id: 'chefcost',    name: 'ChefCost AI', label: '原価・レシピ',   icon: 'fa-utensils',         url: 'https://kazu583.github.io/ChefCost-AI/',      current: true },
-      { id: 'menucraft',   name: 'MenuCraft AI', label: 'メニュー表',    icon: 'fa-book-open-reader', url: 'https://kazu583.github.io/MenuCraft-AI-PRO/', current: false },
-      { id: 'shiftcraft',  name: 'ShiftCraft',  label: 'シフト・人件費', icon: 'fa-calendar-days',    url: 'https://kazu583.github.io/ShiftCraft/',       current: false },
-      { id: 'profitcraft', name: 'ProfitCraft', label: '予算・売上管理', icon: 'fa-chart-line',       url: 'https://kazu583.github.io/ProfitCraft/',      current: false }
+      { id: 'craftportal', name: 'CraftPortal',  label: 'ポータル',       icon: 'fa-house',            url: 'https://kazu583.github.io/CraftPortal/',      current: false },
+      { id: 'chefcost',    name: 'ChefCost AI',  label: '原価・レシピ',   icon: 'fa-utensils',         url: 'https://kazu583.github.io/ChefCost-AI/',      current: true },
+      { id: 'menucraft',   name: 'MenuCraft AI', label: 'メニュー表',     icon: 'fa-book-open-reader', url: 'https://kazu583.github.io/MenuCraft-AI-PRO/', current: false },
+      { id: 'shiftcraft',  name: 'ShiftCraft',   label: 'シフト・人件費', icon: 'fa-calendar-days',    url: 'https://kazu583.github.io/ShiftCraft/',       current: false },
+      { id: 'profitcraft', name: 'ProfitCraft',  label: '予算・売上管理', icon: 'fa-chart-line',       url: 'https://kazu583.github.io/ProfitCraft/',      current: false }
     ];
 
     function renderSeriesNavigation() {
@@ -932,8 +933,12 @@
     const STORAGE_KEY_ING = 'chefcost_ingredients_v1';
     const STORAGE_KEY_REC = 'chefcost_recipes_v1';
     const STORAGE_KEY_SUMMARY = 'chefcost_summary_v1';
-    const STORAGE_KEY_ENC_API = 'chefcost_encrypted_api_v1';
-    const SESSION_KEY_UNLOCKED_API = 'chefcost_session_unlocked_api';
+
+    // シリーズ共通のPIN暗号化APIキー（最優先）＋ 旧個別キー（後方互換）
+    const STORAGE_KEY_SHARED_ENC_API = 'craft_shared_gemini_key_enc_v1';
+    const SESSION_KEY_SHARED_UNLOCKED_API = 'craft_shared_gemini_key_session_v1';
+    const STORAGE_KEY_LEGACY_ENC_API = 'chefcost_encrypted_api_v1';
+    const SESSION_KEY_LEGACY_UNLOCKED_API = 'chefcost_session_unlocked_api';
 
     let ingredientsMaster = [];
     let savedRecipes = [];
@@ -965,7 +970,7 @@
       ]
     };
 
-    // ====== 2. Web Crypto API（PBKDF2 + AES-GCM）によるPIN暗号化・復号 ======
+    // ====== 2. Web Crypto API（PBKDF2 + AES-GCM）によるシリーズ共通PIN暗号化・復号 ======
     function bufToBase64(buf) {
       return btoa(String.fromCharCode(...new Uint8Array(buf)));
     }
@@ -1006,9 +1011,11 @@
         new TextEncoder().encode(plainApiKey)
       );
       return JSON.stringify({
+        v: 1,
         salt: bufToBase64(salt),
         iv: bufToBase64(iv),
-        cipher: bufToBase64(cipherBuf)
+        data: bufToBase64(cipherBuf),
+        updatedAt: new Date().toISOString()
       });
     }
 
@@ -1016,7 +1023,7 @@
       const payload = JSON.parse(encryptedJsonStr);
       const salt = base64ToBuf(payload.salt);
       const iv = base64ToBuf(payload.iv);
-      const cipher = base64ToBuf(payload.cipher);
+      const cipher = base64ToBuf(payload.data || payload.cipher);
       const aesKey = await deriveAesKeyFromPin(pin, salt);
       const plainBuf = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv },
@@ -1027,11 +1034,26 @@
     }
 
     function getActiveApiKey() {
-      return sessionStorage.getItem(SESSION_KEY_UNLOCKED_API) || '';
+      const shared = sessionStorage.getItem(SESSION_KEY_SHARED_UNLOCKED_API);
+      if (shared) return shared;
+      const legacy = sessionStorage.getItem(SESSION_KEY_LEGACY_UNLOCKED_API);
+      if (legacy) {
+        sessionStorage.setItem(SESSION_KEY_SHARED_UNLOCKED_API, legacy);
+        return legacy;
+      }
+      return '';
+    }
+
+    function getStoredEncryptedApiEntry() {
+      const shared = localStorage.getItem(STORAGE_KEY_SHARED_ENC_API);
+      if (shared) return { raw: shared, isLegacy: false };
+      const legacy = localStorage.getItem(STORAGE_KEY_LEGACY_ENC_API);
+      if (legacy) return { raw: legacy, isLegacy: true };
+      return null;
     }
 
     function hasEncryptedApiKey() {
-      return Boolean(localStorage.getItem(STORAGE_KEY_ENC_API));
+      return Boolean(getStoredEncryptedApiEntry());
     }
 
     // ====== 3. LocalStorage自動保存＆他ツール連携サマリー同期 ======
@@ -2339,7 +2361,7 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
       switchTab('recipe');
     }
 
-    // ====== 9. 設定モーダル（PIN暗号化APIキー管理 ＆ JSONバックアップ） ======
+    // ====== 9. 設定モーダル（シリーズ共通PIN暗号化APIキー管理 ＆ JSONバックアップ） ======
     function openSettingsModal() {
       document.getElementById('gemini-api-key-input').value = '';
       document.getElementById('setup-pin-input').value = '';
@@ -2364,7 +2386,7 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
 
       if (isUnlocked) {
         if (badge) {
-          badge.textContent = 'ロック解除中（AI有効）';
+          badge.textContent = 'ロック解除中（共通AI有効）';
           badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800';
         }
         if (headerBadge) {
@@ -2376,7 +2398,7 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
         if (setupPanel) setupPanel.classList.add('hidden');
       } else if (isEncryptedStored) {
         if (badge) {
-          badge.textContent = 'PINロック中（暗号化保護）';
+          badge.textContent = 'PINロック中（共通暗号化保護）';
           badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800';
         }
         if (headerBadge) {
@@ -2416,13 +2438,16 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
 
       try {
         const encryptedPayload = await encryptApiKeyWithPin(apiKeyVal, pinVal);
-        localStorage.setItem(STORAGE_KEY_ENC_API, encryptedPayload);
-        sessionStorage.setItem(SESSION_KEY_UNLOCKED_API, apiKeyVal);
+        localStorage.setItem(STORAGE_KEY_SHARED_ENC_API, encryptedPayload);
+        sessionStorage.setItem(SESSION_KEY_SHARED_UNLOCKED_API, apiKeyVal);
+        // 旧個別キーは共通キーへ統合してクリーンアップ
+        localStorage.removeItem(STORAGE_KEY_LEGACY_ENC_API);
+        sessionStorage.removeItem(SESSION_KEY_LEGACY_UNLOCKED_API);
 
         document.getElementById('gemini-api-key-input').value = '';
         document.getElementById('setup-pin-input').value = '';
         updateApiKeyBadge();
-        alert('APIキーを暗証番号（PIN）でAES暗号化して保存しました！');
+        alert('APIキーをシリーズ共通のPIN暗号化キーとして保存しました！');
       } catch (e) {
         alert('暗号化保存に失敗しました。HTTPS環境（GitHub Pages等）でお試しください。');
       }
@@ -2430,38 +2455,57 @@ ${raw ? `\n対象テキスト:\n${raw}` : ''}`;
 
     async function unlockApiKeyWithPin() {
       const pinVal = document.getElementById('unlock-pin-input').value.trim();
-      const encStr = localStorage.getItem(STORAGE_KEY_ENC_API);
-      if (!encStr) return;
+      const entry = getStoredEncryptedApiEntry();
+      if (!entry) return;
       if (!pinVal) {
         alert('暗証番号（PIN）を入力してください。');
         return;
       }
 
       try {
-        const decryptedKey = await decryptApiKeyWithPin(encStr, pinVal);
-        sessionStorage.setItem(SESSION_KEY_UNLOCKED_API, decryptedKey);
+        const decryptedKey = await decryptApiKeyWithPin(entry.raw, pinVal);
+        sessionStorage.setItem(SESSION_KEY_SHARED_UNLOCKED_API, decryptedKey);
+
+        // 旧個別キーから復号した場合はシリーズ共通キー形式へ自動移行
+        if (entry.isLegacy) {
+          const oldPayload = JSON.parse(entry.raw);
+          const migratedPayload = JSON.stringify({
+            v: 1,
+            salt: oldPayload.salt,
+            iv: oldPayload.iv,
+            data: oldPayload.data || oldPayload.cipher,
+            updatedAt: new Date().toISOString()
+          });
+          localStorage.setItem(STORAGE_KEY_SHARED_ENC_API, migratedPayload);
+          localStorage.removeItem(STORAGE_KEY_LEGACY_ENC_API);
+          sessionStorage.removeItem(SESSION_KEY_LEGACY_UNLOCKED_API);
+        }
+
         document.getElementById('unlock-pin-input').value = '';
         updateApiKeyBadge();
-        alert('PIN認証に成功し、APIキーのロックを解除しました！');
+        alert('PIN認証に成功し、シリーズ共通APIキーのロックを解除しました！');
       } catch (e) {
         alert('暗証番号（PIN）が正しくありません。');
       }
     }
 
     function lockApiKeyNow() {
-      sessionStorage.removeItem(SESSION_KEY_UNLOCKED_API);
+      sessionStorage.removeItem(SESSION_KEY_SHARED_UNLOCKED_API);
+      sessionStorage.removeItem(SESSION_KEY_LEGACY_UNLOCKED_API);
       updateApiKeyBadge();
       alert('APIキーをロックしました。再度AI機能を使う際はPINの入力が必要です。');
     }
 
     function clearApiKey() {
-      localStorage.removeItem(STORAGE_KEY_ENC_API);
-      sessionStorage.removeItem(SESSION_KEY_UNLOCKED_API);
+      localStorage.removeItem(STORAGE_KEY_SHARED_ENC_API);
+      sessionStorage.removeItem(SESSION_KEY_SHARED_UNLOCKED_API);
+      localStorage.removeItem(STORAGE_KEY_LEGACY_ENC_API);
+      sessionStorage.removeItem(SESSION_KEY_LEGACY_UNLOCKED_API);
       document.getElementById('gemini-api-key-input').value = '';
       document.getElementById('setup-pin-input').value = '';
       document.getElementById('unlock-pin-input').value = '';
       updateApiKeyBadge();
-      alert('暗号化保存されていたAPIキーを完全に消去しました。');
+      alert('暗号化保存されていたシリーズ共通APIキーを完全に消去しました。');
     }
 
     function exportBackupJson() {
